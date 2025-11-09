@@ -47,9 +47,7 @@ class RootFinder:
         self.x = sp.Symbol('x')
         
         try:
-            # Parse the equation (assuming form f(x) = 0)
             if '=' in equation_str:
-                # Remove spaces and split by '='
                 parts = equation_str.replace(' ', '').split('=')
                 if len(parts) == 2:
                     self.f_expr = sp.sympify(parts[0]) - sp.sympify(parts[1])
@@ -57,36 +55,26 @@ class RootFinder:
                     self.f_expr = sp.sympify(equation_str)
             else:
                 self.f_expr = sp.sympify(equation_str)
-            
-            # Convert to lambda function for numerical evaluation
             self.f = sp.lambdify(self.x, self.f_expr, 'numpy')
             self.f_prime = sp.lambdify(self.x, sp.diff(self.f_expr, self.x), 'numpy')
-            
         except Exception as e:
             st.error(f"Error parsing equation: {e}")
             self.f = None
             self.f_prime = None
-    
     def bisection_method(self, a, b):
         if self.f is None:
             return pd.DataFrame(), "Error in function definition"
-        
         if self.f(a) * self.f(b) >= 0:
             return pd.DataFrame(), "Error: f(a) and f(b) must have opposite signs"
-        
         iterations = []
         root = None
-        
         for i in range(self.max_iterations):
             c = (a + b) / 2
             fc = self.f(c)
-            
-            # Calculate approximate error (for iterations after the first)
             if i > 0:
                 error = abs((c - iterations[-1]['Root']) / c) * 100
             else:
                 error = float('inf')
-            
             iterations.append({
                 'Iteration': i + 1,
                 'a': a,
@@ -95,43 +83,34 @@ class RootFinder:
                 'f(c)': fc,
                 'Approx Error %': error
             })
-            
             if abs(fc) < self.tolerance or abs(b - a) < self.tolerance:
                 root = c
                 break
-            
             if self.f(a) * fc < 0:
                 b = c
             else:
                 a = c
-        
         df = pd.DataFrame(iterations)
         return df, root
-    
     def false_position_method(self, a, b):
         if self.f is None:
             return pd.DataFrame(), "Error in function definition"
-        
         if self.f(a) * self.f(b) >= 0:
             return pd.DataFrame(), "Error: f(a) and f(b) must have opposite signs"
-        
         iterations = []
         root = None
         prev_c = None
-        
         for i in range(self.max_iterations):
             fa = self.f(a)
             fb = self.f(b)
             c = (a * fb - b * fa) / (fb - fa)
             fc = self.f(c)
-            
-            # Calculate approximate error
+            #error calculating
             if prev_c is not None:
                 error = abs((c - prev_c) / c) * 100
             else:
                 error = float('inf')
             prev_c = c
-            
             iterations.append({
                 'Iteration': i + 1,
                 'a': a,
@@ -140,42 +119,33 @@ class RootFinder:
                 'f(c)': fc,
                 'Approx Error %': error
             })
-            
             if abs(fc) < self.tolerance:
                 root = c
                 break
-            
             if fa * fc < 0:
                 b = c
             else:
                 a = c
-        
         df = pd.DataFrame(iterations)
         return df, root
-    
     def fixed_point_iteration(self, x0, g_str):
         try:
             g_expr = sp.sympify(g_str)
             g = sp.lambdify(self.x, g_expr, 'numpy')
         except Exception as e:
             return pd.DataFrame(), f"Error parsing g(x): {e}"
-        
         iterations = []
         root = None
         prev_x = x0
-        
         for i in range(self.max_iterations):
             try:
                 x_new = g(prev_x)
             except:
                 return pd.DataFrame(), "Error evaluating g(x)"
-            
-            # Calculate approximate error
             if i > 0:
                 error = abs((x_new - prev_x) / x_new) * 100
             else:
                 error = float('inf')
-            
             iterations.append({
                 'Iteration': i + 1,
                 'x_i': prev_x,
@@ -183,24 +153,18 @@ class RootFinder:
                 'g(x_i)': x_new,
                 'Approx Error %': error
             })
-            
             if abs(x_new - prev_x) < self.tolerance:
                 root = x_new
                 break
-            
             prev_x = x_new
-        
         df = pd.DataFrame(iterations)
         return df, root
-    
     def newton_raphson_method(self, x0):
         if self.f is None or self.f_prime is None:
             return pd.DataFrame(), "Error in function definition"
-        
         iterations = []
         root = None
         x_prev = x0
-        
         for i in range(self.max_iterations):
             try:
                 f_val = self.f(x_prev)
@@ -210,13 +174,10 @@ class RootFinder:
                     return pd.DataFrame(), "Error: Derivative too close to zero"
                 
                 x_new = x_prev - f_val / f_prime_val
-                
-                # Calculate approximate error
                 if i > 0:
                     error = abs((x_new - x_prev) / x_new) * 100
                 else:
                     error = float('inf')
-                
                 iterations.append({
                     'Iteration': i + 1,
                     'x_i': x_prev,
@@ -229,15 +190,12 @@ class RootFinder:
                 if abs(x_new - x_prev) < self.tolerance:
                     root = x_new
                     break
-                
                 x_prev = x_new
                 
             except Exception as e:
                 return pd.DataFrame(), f"Error in iteration: {e}"
-        
         df = pd.DataFrame(iterations)
         return df, root
-    
     def secant_method(self, x0, x1):
         if self.f is None:
             return pd.DataFrame(), "Error in function definition"
@@ -311,18 +269,13 @@ def plot_function(f, root=None, interval=None):
     
     if root is not None:
         ax.plot(root, f(root), 'ro', markersize=8, label=f'Root: {root:.6f}')
-    
     ax.set_xlabel('x')
     ax.set_ylabel('f(x)')
     ax.set_title('Function Plot')
     ax.legend()
-    
     return fig
-
 def main():
     st.markdown('<h1 class="main-header">🔍 Numerical Root Finding Methods</h1>', unsafe_allow_html=True)
-    
-    # Sidebar for input parameters
     st.sidebar.header("Input Parameters")
     
     equation = st.sidebar.text_input(
@@ -337,14 +290,12 @@ def main():
         format="%.0e",
         help="Desired accuracy for the root"
     )
-    
     max_iter = st.sidebar.number_input(
         "Maximum iterations:",
         min_value=1,
         max_value=1000,
         value=100
     )
-    
     # Initialize root finder
     rf = RootFinder(equation, tolerance, max_iter)
     
@@ -369,7 +320,6 @@ def main():
             st.latex(f"f'(x) = {sp.latex(sp.diff(rf.f_expr, rf.x))}")
     
     with col2:
-        # Plot the function
         fig = plot_function(rf.f)
         if fig:
             st.pyplot(fig)
@@ -499,13 +449,11 @@ def main():
             else:
                 st.error(str(root))
         st.markdown('</div>', unsafe_allow_html=True)
-    
-    # Method comparison
+
     if method == "All Methods":
         st.markdown("---")
         st.subheader("Method Comparison")
         
-        # Common initial values for comparison
         comparison_params = {
             'bisection': {'a': -2.0, 'b': 3.0},
             'false_position': {'a': -2.0, 'b': 3.0},
